@@ -1,0 +1,45 @@
+{% extends "annuaire/base.html" %}
+{% block contenu %}
+<section>
+  <div class="hero">
+    <div>
+      <p class="kick">Plateforme des thérapeutes</p>
+      <h1>Arts de santé <span>&amp; d'éveil</span></h1>
+      <p class="lead">Mutualiser nos compétences, faciliter les échanges et favoriser les synergies au service de la santé et du mieux-être.</p>
+      <div class="ctas">
+        <a class="go" href="{% url 'praticiens' %}">Trouver un praticien</a>
+        <a class="ghost" href="{% url 'inscription_praticien' %}">Je suis praticien·ne</a>
+      </div>
+      {% if mode_demo %}<span class="demo">Prototype de démonstration : les praticiens listés sont fictifs.</span>{% endif %}
+    </div>
+    <svg class="art" viewBox="0 0 300 340" aria-hidden="true">
+      <path d="M30 340V150a120 120 0 0 1 240 0v190z" fill="var(--tb2)"/>
+      <path d="M62 340V160a88 88 0 0 1 176 0v180z" fill="var(--card)"/>
+      <circle cx="150" cy="170" r="44" fill="var(--tc)"/>
+      <path d="M0 300c60-40 120-40 150-10s110 30 150-5v55H0z" fill="var(--tg2)"/>
+      <g fill="var(--tg)">
+        <path d="M150 330c-34-26-50-66-40-104 29 19 44 56 40 104z"/>
+        <path d="M150 330c34-26 50-66 40-104-29 19-44 56-40 104z" opacity=".8"/>
+        <path d="M150 330c-58-6-96-38-108-76 44 0 84 30 108 76z" opacity=".6"/>
+        <path d="M150 330c58-6 96-38 108-76-44 0-84 30-108 76z" opacity=".6"/>
+      </g>
+      <circle cx="248" cy="58" r="6" fill="var(--tg)"/><circle cx="40" cy="96" r="5" fill="var(--tc)"/><circle cx="268" cy="120" r="3" fill="var(--tc)"/>
+    </svg>
+  </div>
+  <div class="stats">
+    <div><b>{{ nb_praticiens }}</b><span>praticiens inscrits</span></div>
+    <div><b>{{ nb_pays }}</b><span>pays représentés</span></div>
+    <div><b>{{ nb_specialites }}</b><span>spécialités</span></div>
+  </div>
+  <div class="doors">
+    <div class="door"><h3>Praticiens</h3><p>Consultez le répertoire et trouvez un thérapeute par pays, ville, spécialité ou titre.</p><a href="{% url 'praticiens' %}">Voir le répertoire →</a></div>
+    <div class="door"><h3>Inscription praticiens</h3><p>Vous êtes thérapeute ? Rejoignez le répertoire pour être visible des membres et échanger avec vos pairs.</p><a href="{% url 'inscription_praticien' %}">S'inscrire comme praticien →</a></div>
+    <div class="door"><h3>Inscription utilisateurs</h3><p>Vous souhaitez consulter le répertoire et suivre les activités de la plateforme ? Créez votre accès.</p><a href="{% url 'inscription_utilisateur' %}">S'inscrire comme utilisateur →</a></div>
+  </div>
+  <div class="vals">
+    <div><b>Mutualiser</b><span>nos compétences, d'Afrique de l'Ouest à l'Europe et à l'Amérique du Nord.</span></div>
+    <div><b>Échanger</b><span>entre praticiens de spécialités différentes, en confiance.</span></div>
+    <div><b>Créer des synergies</b><span>au service de la santé et du mieux-être de chacun.</span></div>
+  </div>
+</section>
+{% endblock %}

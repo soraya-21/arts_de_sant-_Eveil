@@ -1,0 +1,23 @@
+<div id="resultats" aria-live="polite">
+  <p class="meta">{% if liste|length == total %}{{ total }} praticien{{ total|pluralize }} inscrit{{ total|pluralize }}{% else %}{{ liste|length }} sur {{ total }} praticiens{% endif %}</p>
+  {% if liste %}
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Titre</th><th>Nom</th><th>Prénom</th><th>Spécialité</th><th>Contact téléphonique</th><th>Commune</th><th>Pays</th></tr></thead>
+    <tbody>
+    {% for p in liste %}
+      <tr>
+        <td data-l="Titre">{{ p.titre }}</td>
+        <td data-l="Nom" class="nm">{{ p.nom|upper }}</td>
+        <td data-l="Prénom">{{ p.prenom }}</td>
+        <td data-l="Spécialité"><span class="sp">{{ p.specialite }}</span></td>
+        <td data-l="Contact téléphonique"><a class="tel" href="tel:{{ p.telephone_lien }}">{{ p.telephone }}</a></td>
+        <td data-l="Commune">{{ p.commune }}</td>
+        <td data-l="Pays">{{ p.pays.nom }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">Aucun praticien ne correspond à cette recherche.</div>
+  {% endif %}
+</div>

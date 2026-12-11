@@ -1,0 +1,2 @@
+{% for m in messages %}<div class="ok" role="status">{{ m }}</div>{% endfor %}
+{% if form.errors %}<div class="err" role="alert">Merci de corriger les champs signalés ci-dessous.{% for e in form.non_field_errors %} {{ e }}{% endfor %}</div>{% endif %}

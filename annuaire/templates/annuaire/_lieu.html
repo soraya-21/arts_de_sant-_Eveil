@@ -1,0 +1,8 @@
+<fieldset>
+  <legend><span>1</span> {{ question }}</legend>
+  <div class="two">
+    {% include "annuaire/_champ.html" with f=form.pays %}
+    {% include "annuaire/_champ.html" with f=form.ville %}
+  </div>
+  {% include "annuaire/_champ.html" with f=form.ville_autre cache=form.ville_autre_visible|yesno:"visible,cache" %}
+</fieldset>

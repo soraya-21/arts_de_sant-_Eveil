@@ -1,0 +1,29 @@
+{% extends "annuaire/base.html" %}
+{% block titre %}Répertoire des praticiens – Arts de santé &amp; d'éveil{% endblock %}
+{% block contenu %}
+<section>
+  <h2>Répertoire des praticiens</h2>
+  <form class="filters" id="filtres" method="get" action="{% url 'praticiens' %}" role="search">
+    <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Rechercher un nom, une spécialité, une ville…" aria-label="Rechercher">
+    <select name="pays" aria-label="Pays">
+      {% for val, lib in choix_pays %}{% if forloop.first %}<option value="">{{ lib }}</option>{% else %}
+      <optgroup label="{{ val }}">{% for pk, nom in lib %}<option value="{{ pk }}"{% if pk == f.pays %} selected{% endif %}>{{ nom }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
+    </select>
+    <select name="ville" aria-label="Ville ou commune"{% if not pays %} disabled{% endif %}>
+      <option value="">Toutes les villes{% if pays %} ({{ pays.nom }}){% endif %}</option>
+      {% for v in villes_du_pays %}<option{% if v == f.ville %} selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+    <select name="specialite" aria-label="Spécialité">
+      <option value="">Toutes les spécialités</option>
+      {% for s in specialites %}<option{% if s == f.specialite %} selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="titre" aria-label="Titre">
+      <option value="">Tous les titres</option>
+      {% for t in titres %}<option{% if t == f.titre %} selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+    <button class="go sans-js" type="submit">Filtrer</button>
+  </form>
+  {% include "annuaire/_resultats.html" %}
+  {{ donnees_pays|json_script:"donnees-pays" }}
+</section>
+{% endblock %}

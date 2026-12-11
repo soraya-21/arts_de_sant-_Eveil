@@ -1,0 +1,27 @@
+{% extends "annuaire/base.html" %}
+{% block titre %}Inscription des praticiens – Arts de santé &amp; d'éveil{% endblock %}
+{% block contenu %}
+<section>
+  <h2>Inscription des praticiens</h2>
+  <p class="intro">Ces informations seront visibles par les membres de la plateforme. Une coadministratrice ou un coadministrateur valide chaque inscription avant sa publication.</p>
+  <form method="post" data-lieu novalidate>
+    {% csrf_token %}
+    {% include "annuaire/_messages.html" %}
+    {% include "annuaire/_lieu.html" with question="Où exercez-vous ?" %}
+    <fieldset>
+      <legend><span>2</span> Vos informations</legend>
+      {% include "annuaire/_champ.html" with f=form.titre %}
+      <div class="two">
+        {% include "annuaire/_champ.html" with f=form.nom %}
+        {% include "annuaire/_champ.html" with f=form.prenom %}
+      </div>
+      {% include "annuaire/_champ.html" with f=form.specialite %}
+      {% include "annuaire/_champ.html" with f=form.telephone %}
+    </fieldset>
+    {% include "annuaire/_consentement.html" with f=form.consentement %}
+    <button class="go" type="submit">Envoyer mon inscription</button>
+  </form>
+  <datalist id="dl-s">{% for s in specialites %}<option value="{{ s }}">{% endfor %}</datalist>
+  {{ donnees_pays|json_script:"donnees-pays" }}
+</section>
+{% endblock %}

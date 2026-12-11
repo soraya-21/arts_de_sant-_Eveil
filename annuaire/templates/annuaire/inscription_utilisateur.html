@@ -1,0 +1,34 @@
+{% extends "annuaire/base.html" %}
+{% block titre %}Inscription des utilisateurs – Arts de santé &amp; d'éveil{% endblock %}
+{% block contenu %}
+<section>
+  <h2>Inscription des utilisateurs</h2>
+  <p class="intro">Vous souhaitez consulter le répertoire et être informé·e des activités de la plateforme ? Inscrivez-vous. Vos informations restent réservées aux coadministrateurs et n'apparaissent pas dans le répertoire.</p>
+  <form method="post" data-lieu novalidate>
+    {% csrf_token %}
+    {% include "annuaire/_messages.html" %}
+    {% include "annuaire/_lieu.html" with question="Où résidez-vous ?" %}
+    <fieldset>
+      <legend><span>2</span> Vos coordonnées</legend>
+      {% include "annuaire/_champ.html" with f=form.civilite %}
+      <div class="two">
+        {% include "annuaire/_champ.html" with f=form.nom %}
+        {% include "annuaire/_champ.html" with f=form.prenom %}
+      </div>
+      <div class="two">
+        {% include "annuaire/_champ.html" with f=form.telephone %}
+        {% include "annuaire/_champ.html" with f=form.email facultatif=True %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><span>3</span> Vos centres d'intérêt <span class="hint">(facultatif)</span></legend>
+      <div class="chips">
+        {% for cb in form.interets %}<label>{{ cb.tag }}{{ cb.choice_label }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    {% include "annuaire/_consentement.html" with f=form.consentement %}
+    <button class="go" type="submit">Je m'inscris</button>
+  </form>
+  {{ donnees_pays|json_script:"donnees-pays" }}
+</section>
+{% endblock %}

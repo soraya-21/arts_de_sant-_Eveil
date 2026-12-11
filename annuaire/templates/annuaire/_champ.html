@@ -1,0 +1,3 @@
+<label{% if cache %} data-autre{% if cache != "visible" %} hidden{% endif %}{% endif %}>{% if facultatif %}<span>{{ f.label }} <span class="hint">(facultatif)</span></span>{% else %}{{ f.label }}{% endif %}
+  {{ f }}{% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}
+</label>
