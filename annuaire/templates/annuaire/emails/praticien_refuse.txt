@@ -1,0 +1,14 @@
+{% autoescape off %}Bonjour {{ p.titre }} {{ p.nom }},
+
+Nous vous remercions de votre intérêt pour l'annuaire Art de Santé & d’Éveil.
+Après examen, votre demande d'inscription n'a pas pu être retenue.
+{% if p.motif_refus %}
+Motif : {{ p.motif_refus }}
+{% endif %}
+Pour toute question, ou pour soumettre une nouvelle demande, écrivez au support
+({{ support }}) ou rendez-vous sur la plateforme :
+{{ lien }}
+
+Bien cordialement,
+L'équipe d'Art de Santé & d’Éveil
+{% endautoescape %}

@@ -2,33 +2,37 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block titre %}Arts de santé &amp; d'éveil – Plateforme des thérapeutes{% endblock %}</title>
-<meta name="description" content="Plateforme des thérapeutes Arts de santé et d'éveil : répertoire des praticiens et inscriptions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titre %}Art de Santé &amp; d’Éveil · Plateforme des thérapeutes{% endblock %}</title>
+<meta name="description" content="Annuaire des thérapeutes de santé et de bien-être d’Art de Santé &amp; d’Éveil : spécialités, lieux de consultation et inscription des praticiens.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{% static 'annuaire/site.css' %}">
-<script>document.documentElement.classList.add("js")</script>
+{% block head %}{% endblock %}
 <script src="{% static 'annuaire/site.js' %}" defer></script>
 </head>
 <body>
-<header>
-  <div class="wrap bar">
-    <a class="brand" href="{% url 'accueil' %}">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 40V20a16 16 0 0 1 32 0v20z" fill="var(--tb2)"/><circle cx="20" cy="21" r="7" fill="var(--tc)"/><path d="M20 38c-6-4-8-10-6-16 5 3 7 9 6 16zM20 38c6-4 8-10 6-16-5 3-7 9-6 16z" fill="var(--tg)"/></svg>
-      <span>Arts de santé <em>&amp; d'éveil</em></span>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="{% url 'accueil' %}" aria-label="Art de Santé &amp; d’Éveil, accueil">
+      <span class="tree-mark" aria-hidden="true"></span><span>Art de Santé <em>&amp; d’Éveil</em></span>
     </a>
-    <nav aria-label="Navigation principale">
-      <a href="{% url 'accueil' %}"{% if onglet == "accueil" %} aria-current="page"{% endif %}>Accueil</a>
-      <a href="{% url 'praticiens' %}"{% if onglet == "praticiens" %} aria-current="page"{% endif %}>Praticiens <span class="n">{{ nb_praticiens }}</span></a>
-      <a href="{% url 'inscription_praticien' %}"{% if onglet == "inscription_praticien" %} aria-current="page"{% endif %}>Inscription praticiens</a>
-      <a href="{% url 'inscription_utilisateur' %}"{% if onglet == "inscription_utilisateur" %} aria-current="page"{% endif %}>Inscription utilisateurs</a>
+    <nav class="nav" aria-label="Navigation">
+      <a href="{% url 'repertoire' %}"{% if onglet == "repertoire" %} aria-current="page"{% endif %}>Répertoire</a>
+      <a href="{% url 'inscription' %}"{% if onglet == "inscription" %} aria-current="page"{% endif %}>Inscription</a>
+      <a class="outline" id="support-open" href="mailto:{{ email_support }}" aria-controls="support-dialog">Support</a>
     </nav>
-  </div>
-</header>
-<main class="wrap">
+  </header>
+  <main>
 {% block contenu %}{% endblock %}
-</main>
+  </main>
+</div>
+<dialog id="support-dialog" aria-labelledby="support-title">
+  <h2 id="support-title">Contacter le support</h2>
+  <p>Pour modifier ou retirer votre fiche, suivre votre inscription ou poser une question sur le répertoire, écrivez à l’équipe d’Art de Santé &amp; d’Éveil. Indiquez votre nom et précisez votre demande afin que nous puissions vous répondre par e-mail.</p>
+  <p><a href="mailto:{{ email_support }}?subject=Demande%20au%20support%20Art%20de%20Sant%C3%A9">{{ email_support }}</a></p>
+  <form method="dialog"><button class="outline">Fermer</button></form>
+</dialog>
 </body>
 </html>

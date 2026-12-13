@@ -1,0 +1,8 @@
+<fieldset>
+  <legend>{{ titre }}</legend>
+  <p id="{{ f.auto_id }}-mention">{{ f.label }}</p>
+  <div class="choices" role="radiogroup" aria-labelledby="{{ f.auto_id }}-mention">
+    {% for r in f %}<label>{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}
+  </div>
+  {% for e in f.errors %}<p class="err">{{ e }}</p>{% endfor %}
+</fieldset>

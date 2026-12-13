@@ -1,0 +1,42 @@
+{% extends "annuaire/base.html" %}
+{% block titre %}Validation d’une inscription · Art de Santé &amp; d’Éveil{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenu %}
+<section class="moderation">
+  <header class="sectionhead">
+    <h1>Validation d’une inscription</h1>
+    {% if not expire %}<p>Voici la fiche telle qu’elle apparaîtra dans le répertoire, puis les informations privées du praticien.</p>{% endif %}
+  </header>
+  {% for m in messages %}<div id="saved" role="status"><p>{{ m }}</p></div>{% endfor %}
+  {% if expire %}
+    <p>Ce lien a expiré. Vous pouvez traiter la demande depuis l’<a href="{% url 'admin:annuaire_praticien_changelist' %}?statut__exact=en_attente">espace de coadministration</a>.</p>
+  {% else %}
+    <div class="apercu">{% include "annuaire/_fiche.html" %}</div>
+    <fieldset>
+      <legend>Informations privées</legend>
+      <dl class="fiche">
+        <dt>Téléphone</dt><dd><a href="tel:{{ p.telephone_lien }}">{{ p.telephone }}</a> ({{ p.telephone_public|yesno:"publié,non publié" }})</dd>
+        <dt>E-mail</dt><dd>{% if p.email %}<a href="mailto:{{ p.email }}">{{ p.email }}</a> ({{ p.email_public|yesno:"publié,non publié" }}){% else %}non renseigné{% endif %}</dd>
+        <dt>Inscrit le</dt><dd>{{ p.cree_le|date:"j F Y à H:i" }}</dd>
+        <dt>Statut</dt><dd>{{ p.get_statut_display }}{% if p.decide_le %} (le {{ p.decide_le|date:"j F Y" }}){% endif %}</dd>
+        {% if p.motif_refus %}<dt>Motif du refus</dt><dd>{{ p.motif_refus }}</dd>{% endif %}
+      </dl>
+    </fieldset>
+    {% if p.statut == "en_attente" %}
+    <form method="post">
+      {% csrf_token %}
+      <label>Motif du refus <small>(facultatif, transmis au praticien en cas de refus)</small>
+        <textarea name="motif" rows="3" maxlength="500"></textarea>
+      </label>
+      <div class="ctas">
+        <button class="button" name="decision" value="valider"{% if decision == "valider" %} autofocus{% endif %}>Accepter et publier</button>
+        <button class="outline" name="decision" value="refuser"{% if decision == "refuser" %} autofocus{% endif %}>Refuser la demande</button>
+      </div>
+      <p class="feedback">{% if p.email %}Le praticien sera prévenu par e-mail de votre décision.{% else %}Ce praticien n’a pas donné d’adresse e-mail : il ne sera pas prévenu automatiquement.{% endif %}</p>
+    </form>
+    {% else %}
+    <p class="feedback">Cette demande a déjà été traitée.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% autoescape off %}Bonjour,
+
+Une nouvelle inscription de thérapeute attend votre validation :
+
+  {{ p.nom_complet }}
+  Catégorie : {{ p.specialite }}
+  Lieu : {{ p.commune }}, {{ p.pays.nom }}
+  Téléphone : {{ p.telephone }} ({{ p.telephone_public|yesno:"publication autorisée,non publié" }})
+  E-mail : {% if p.email %}{{ p.email }} ({{ p.email_public|yesno:"publication autorisée,non publié" }}){% else %}(non renseigné){% endif %}{% if p.mode_consultation %}
+  Consultation : {{ p.mode_consultation }}{% endif %}{% if p.langues %}
+  Langues : {{ p.langues }}{% endif %}
+  Photo : {{ p.photo|yesno:"oui,non" }}{% if p.presentation %}
+
+  Présentation :
+  {{ p.presentation }}{% endif %}
+
+Pour voir la fiche et l'accepter ou la refuser, ouvrez ce lien (valable {{ jours }} jours) :
+{{ lien }}
+
+Vous pouvez aussi la traiter depuis l'espace de coadministration :
+{{ lien_admin }}
+
+Art de Santé & d’Éveil
+{% endautoescape %}

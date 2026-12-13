@@ -1,0 +1,35 @@
+{% extends "annuaire/base.html" %}
+{% block titre %}Répertoire des thérapeutes · Art de Santé &amp; d’Éveil{% endblock %}
+{% block contenu %}
+<section id="repertoire" aria-labelledby="rep-title">
+  <header class="sectionhead">
+    <h1 id="rep-title">Répertoire des thérapeutes</h1>
+    <p>Recherchez un praticien par spécialité, par pays ou par ville.</p>
+  </header>
+  <form id="search" class="filters" method="get" action="{% url 'repertoire' %}" role="search">
+    <label>Spécialité<input name="specialite" type="search" maxlength="160" value="{{ f.specialite }}" placeholder="Toutes les spécialités"></label>
+    <label>Pays d’exercice<select name="pays">
+      {% for val, lib in choix_pays %}{% if forloop.first %}<option value="">{{ lib }}</option>{% else %}
+      <optgroup label="{{ val }}">{% for pk, nom in lib %}<option value="{{ pk }}"{% if pk == pays_choisi %} selected{% endif %}>{{ nom }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
+    </select></label>
+    <label>Ville<input name="commune" type="search" maxlength="120" value="{{ f.commune }}" placeholder="Toutes les villes"></label>
+    <button class="button" type="submit">Rechercher</button>
+  </form>
+
+  <p id="list-status" class="feedback" role="status">{% with n=page.paginator.count %}{% if n %}{{ n }} praticien{{ n|pluralize }}{% elif filtre_actif %}Aucun praticien ne correspond à votre recherche.{% else %}Aucune fiche validée à afficher pour le moment.{% endif %}{% endwith %}</p>
+
+  {% if page.object_list %}
+  <div id="rows" class="profile-grid">
+    {% for p in page.object_list %}{% include "annuaire/_fiche.html" %}{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.has_previous %}<a class="outline" href="?{% if filtres_url %}{{ filtres_url }}&amp;{% endif %}page={{ page.previous_page_number }}">Précédent</a>{% else %}<button type="button" class="outline" disabled>Précédent</button>{% endif %}
+    <span>Page {{ page.number }}</span>
+    {% if page.has_next %}<a class="outline" href="?{% if filtres_url %}{{ filtres_url }}&amp;{% endif %}page={{ page.next_page_number }}">Suivant</a>{% else %}<button type="button" class="outline" disabled>Suivant</button>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

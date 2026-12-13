@@ -1,108 +1,97 @@
-from django.contrib import messages
-from django.shortcuts import redirect, render
+from urllib.parse import urlencode
 
-from .forms import AUTRE, PraticienForm, UtilisateurForm, choix_pays
-from .models import Pays, Praticien, Titre
+from django.contrib import messages
+from django.core import signing
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
+
+from . import moderation as mod
+from .forms import TITRES, PraticienForm, choix_pays
+from .models import Praticien
 from .texte import cle_fr, sans_accents
+
+PAR_PAGE = 10
 
 
 def accueil(request):
     return render(request, "annuaire/accueil.html", {"onglet": "accueil"})
 
 
-def _villes_par_pays(publies):
-    """{pk du pays: [villes]} : liste de référence + communes saisies par les praticiens."""
-    villes = {p.pk: {v.nom for v in p.villes.all()} for p in Pays.objects.prefetch_related("villes")}
-    for pays_id, commune in publies.values_list("pays_id", "commune"):
-        villes.setdefault(pays_id, set()).add(commune)
-    return {pk: sorted(noms, key=cle_fr) for pk, noms in villes.items()}
-
-
-def praticiens(request):
-    publies = Praticien.objects.publies().select_related("pays")
+def repertoire(request):
     g = request.GET
-    villes = _villes_par_pays(publies)
-
-    pays_id = int(g["pays"]) if g.get("pays", "").isdigit() else None
-    pays = Pays.objects.filter(pk=pays_id).first() if pays_id else None
-    ville = g.get("ville", "") if pays and g.get("ville") in villes.get(pays.pk, []) else ""
-    specialite = g.get("specialite", "")
-    titre = g.get("titre", "")
-    q = g.get("q", "").strip()
-
-    liste = publies
-    if pays:
-        liste = liste.filter(pays=pays)
-    if ville:
-        liste = liste.filter(commune=ville)
-    if specialite:
-        liste = liste.filter(specialite=specialite)
-    if titre:
-        liste = liste.filter(titre=titre)
-    if q:
-        for mot in sans_accents(q).split():
-            liste = liste.filter(recherche__contains=mot)
+    f = {
+        "specialite": g.get("specialite", "").strip(),
+        "pays": g.get("pays", "") if g.get("pays", "").isdigit() else "",
+        "commune": g.get("commune", "").strip(),
+    }
+    liste = Praticien.objects.publies().select_related("pays")
+    for mot in sans_accents(f["specialite"]).split():
+        liste = liste.filter(specialite_norm__contains=mot)
+    if f["commune"]:
+        liste = liste.filter(commune_norm__contains=sans_accents(f["commune"]))
+    if f["pays"]:
+        liste = liste.filter(pays_id=f["pays"])
     liste = sorted(liste, key=lambda p: (cle_fr(p.nom), cle_fr(p.prenom)))
+    page = Paginator(liste, PAR_PAGE).get_page(g.get("page"))
 
-    ctx = {
-        "onglet": "praticiens",
-        "liste": liste,
-        "total": publies.count(),
-        "f": {"q": q, "pays": pays.pk if pays else "", "ville": ville,
-              "specialite": specialite, "titre": titre},
-        "pays": pays,
+    return render(request, "annuaire/repertoire.html", {
+        "onglet": "repertoire",
+        "page": page,
+        "f": f,
+        "pays_choisi": int(f["pays"]) if f["pays"] else None,
+        "filtre_actif": any(f.values()),
+        "filtres_url": urlencode({k: v for k, v in f.items() if v}),
         "choix_pays": choix_pays("Tous les pays"),
-        "villes_du_pays": villes.get(pays.pk, []) if pays else [],
-        "specialites": sorted(set(publies.values_list("specialite", flat=True)), key=cle_fr),
-        "titres": Titre.values,
-        "donnees_pays": {str(pk): {"villes": v} for pk, v in villes.items()},
-    }
-    # Requête du filtrage en direct (site.js) : seulement le tableau.
-    if request.headers.get("X-Requested-With") == "fetch":
-        return render(request, "annuaire/_resultats.html", ctx)
-    return render(request, "annuaire/praticiens.html", ctx)
-
-
-def _donnees_formulaire():
-    return {
-        str(p.pk): {
-            "indicatif": p.indicatif,
-            "villes": sorted((v.nom for v in p.villes.all()), key=cle_fr),
-        }
-        for p in Pays.objects.prefetch_related("villes")
-    }
-
-
-def inscription_praticien(request):
-    form = PraticienForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        p = form.save()
-        messages.success(
-            request,
-            f"Merci {p.titre} {p.nom}, votre inscription est enregistrée. Elle apparaîtra dans "
-            "le répertoire dès qu'une coadministratrice ou un coadministrateur l'aura validée.",
-        )
-        return redirect("inscription_praticien")
-    specialites = sorted(
-        set(Praticien.objects.publies().values_list("specialite", flat=True)), key=cle_fr
-    )
-    return render(request, "annuaire/inscription_praticien.html", {
-        "onglet": "inscription_praticien", "form": form, "AUTRE": AUTRE,
-        "specialites": specialites, "donnees_pays": _donnees_formulaire(),
     })
 
 
-def inscription_utilisateur(request):
-    form = UtilisateurForm(request.POST or None)
+def inscription(request):
+    # Confirmation affichée une seule fois, juste après l'envoi (jamais à la place d'un POST).
+    envoyee = request.session.pop("inscription_envoyee", None)
+    if envoyee is not None and request.method == "GET":
+        return render(request, "annuaire/inscription.html", {"onglet": "inscription", "envoyee": envoyee})
+
+    form = PraticienForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
-        u = form.save()
-        messages.success(
-            request,
-            f"Bienvenue {u.civilite} {u.nom} ! Votre inscription est enregistrée. "
-            "Vous pouvez dès maintenant consulter l'onglet Praticiens.",
-        )
-        return redirect("inscription_utilisateur")
-    return render(request, "annuaire/inscription_utilisateur.html", {
-        "onglet": "inscription_utilisateur", "form": form, "AUTRE": AUTRE,
-        "donnees_pays": _donnees_formulaire(),
+        p = form.save()
+        mod.notifier_nouvelle_demande(p, request)
+        request.session["inscription_envoyee"] = {
+            "telephone_public": p.telephone_public, "email": p.email,
+        }
+        return redirect("inscription")
+    return render(request, "annuaire/inscription.html", {
+        "onglet": "inscription", "form": form, "titres": TITRES,
+        "photo_a_refaire": bool(form.errors and request.FILES.get("photo")),
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def moderation(request, jeton):
+    """Page ouverte depuis l'e-mail envoyé aux coadmins : accepter ou refuser.
+
+    Le lien signé suffit (pas de connexion requise), mais la décision passe par un
+    formulaire POST : un simple clic, ou l'aperçu automatique d'une messagerie,
+    ne déclenche rien.
+    """
+    try:
+        p = mod.praticien_du_jeton(jeton)
+    except signing.SignatureExpired:
+        return render(request, "annuaire/moderation.html", {"expire": True}, status=410)
+    except (signing.BadSignature, Praticien.DoesNotExist):
+        raise Http404("Lien de validation invalide.")
+
+    if request.method == "POST":
+        decision = request.POST.get("decision")
+        if decision == "valider" and mod.valider(p, request):
+            messages.success(request, f"{p} est validé·e et publié·e. Un e-mail l’en informe.")
+        elif decision == "refuser" and mod.refuser(p, request, request.POST.get("motif", "")[:500]):
+            messages.success(request, f"La demande de {p} est refusée. Un e-mail l’en informe.")
+        else:
+            messages.info(request, "Cette demande avait déjà été traitée.")
+        return redirect("moderation", jeton=jeton)
+
+    return render(request, "annuaire/moderation.html", {
+        "p": p, "decision": request.GET.get("decision"),
     })

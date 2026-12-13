@@ -1,0 +1,11 @@
+{% autoescape off %}Bonjour {{ p.titre }} {{ p.nom }},
+
+Bonne nouvelle : votre fiche sur l'annuaire Art de Santé & d’Éveil a été validée.
+Elle apparaît désormais dans le répertoire des thérapeutes :
+{{ lien }}
+
+Pour modifier ou retirer votre fiche à tout moment, écrivez au support : {{ support }}
+
+Au plaisir d'échanger avec vous,
+L'équipe d'Art de Santé & d’Éveil
+{% endautoescape %}

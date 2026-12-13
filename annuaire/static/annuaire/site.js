@@ -1,71 +1,54 @@
-// Améliorations progressives : tout fonctionne aussi sans JavaScript.
+// Améliorations progressives : le site fonctionne aussi sans JavaScript.
 (() => {
   "use strict";
-  const AUTRE = "__autre";
-  const donnees = document.getElementById("donnees-pays");
-  const PAYS = donnees ? JSON.parse(donnees.textContent) : {};
-  const option = (value, text = value) => Object.assign(document.createElement("option"), { value, textContent: text });
+  const $ = id => document.getElementById(id);
 
-  /* Inscriptions : pays → villes, indicatif téléphonique, « autre ville ». */
-  for (const form of document.querySelectorAll("form[data-lieu]")) {
-    const pays = form.elements.pays, ville = form.elements.ville, tel = form.elements.telephone;
-    const autre = form.elements.ville_autre, autreLabel = autre.closest("[data-autre]");
-    let dernierIndicatif = PAYS[pays.value]?.indicatif || "";
-
-    pays.addEventListener("change", () => {
-      const p = PAYS[pays.value];
-      autreLabel.hidden = true;
-      autre.value = "";
-      if (!p) {
-        ville.replaceChildren(option("", "Choisir d'abord un pays"));
-        ville.disabled = true;
-        return;
-      }
-      ville.replaceChildren(option("", "Choisir une ville…"), ...p.villes.map(v => option(v)),
-        option(AUTRE, "Autre ville ou commune…"));
-      ville.disabled = false;
-      const actuel = tel.value.trim();
-      if (!actuel || actuel === dernierIndicatif) tel.value = p.indicatif + " ";
-      dernierIndicatif = p.indicatif;
-      tel.placeholder = p.indicatif + " puis le numéro";
-    });
-    ville.addEventListener("change", () => {
-      autreLabel.hidden = ville.value !== AUTRE;
-      if (!autreLabel.hidden) autre.focus();
-    });
+  /* Fenêtre « Support » (sans JavaScript, le bouton ouvre directement la messagerie). */
+  const support = $("support-open"), dialog = $("support-dialog");
+  if (support && dialog?.showModal) {
+    support.addEventListener("click", ev => { ev.preventDefault(); dialog.showModal(); });
   }
 
-  /* Répertoire : filtrage en direct, sans recharger la page. */
-  const filtres = document.getElementById("filtres");
-  if (filtres) {
-    const pays = filtres.elements.pays, ville = filtres.elements.ville;
-    let requete, minuterie;
+  const form = $("registration");
+  if (!form) return;
 
-    const actualiser = async () => {
-      const params = new URLSearchParams();
-      for (const [k, v] of new FormData(filtres)) if (v.trim()) params.set(k, v.trim());
-      const url = filtres.action + (params.toString() ? "?" + params : "");
-      history.replaceState(null, "", url);
-      requete?.abort();
-      requete = new AbortController();
-      try {
-        const r = await fetch(url, { signal: requete.signal, headers: { "X-Requested-With": "fetch" } });
-        if (!r.ok) throw new Error(r.status);
-        document.getElementById("resultats").outerHTML = await r.text();
-      } catch (e) {
-        if (e.name !== "AbortError") location.href = url;
-      }
-    };
+  /* Publication de l'e-mail : la question n'a de sens que si une adresse est saisie. */
+  const email = form.elements.email;
+  const radios = form.querySelectorAll('[name="email_public"]');
+  const syncEmail = () => {
+    const rempli = !!email.value.trim();
+    for (const r of radios) { r.required = rempli; r.disabled = !rempli; if (!rempli) r.checked = false; }
+  };
+  email.addEventListener("input", syncEmail);
+  syncEmail();
 
-    pays.addEventListener("change", () => {
-      const p = PAYS[pays.value];
-      const nom = pays.selectedOptions[0]?.textContent;
-      ville.replaceChildren(option("", p ? `Toutes les villes (${nom})` : "Toutes les villes"),
-        ...(p ? p.villes.map(v => option(v)) : []));
-      ville.disabled = !p;
-    });
-    filtres.addEventListener("change", e => { if (e.target.name !== "q") actualiser(); });
-    filtres.elements.q.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(actualiser, 250); });
-    filtres.addEventListener("submit", e => { e.preventDefault(); actualiser(); });
-  }
+  /* Photo : vérification et aperçu (le recadrage est fait par le serveur). */
+  const fichier = $("id_photo"), apercu = $("portrait-preview"), image = $("portrait-image"), statut = $("portrait-status");
+  let url = "";
+  const reinitialiser = () => {
+    if (url) URL.revokeObjectURL(url);
+    url = ""; fichier.value = ""; image.removeAttribute("src"); apercu.hidden = true; statut.textContent = "";
+  };
+  $("portrait-remove").addEventListener("click", reinitialiser);
+  fichier.addEventListener("change", () => {
+    const f = fichier.files[0];
+    if (url) URL.revokeObjectURL(url);
+    url = ""; apercu.hidden = true; statut.textContent = "";
+    if (!f) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 10 * 1024 * 1024) {
+      fichier.value = "";
+      statut.textContent = "Choisissez une image JPEG, PNG ou WebP de moins de 10 Mo.";
+      return;
+    }
+    url = URL.createObjectURL(f);
+    image.onload = () => { apercu.hidden = false; statut.textContent = "Votre portrait est prêt."; };
+    image.onerror = () => { reinitialiser(); statut.textContent = "Cette image ne peut pas être lue. Choisissez une autre photo."; };
+    image.src = url;
+  });
+
+  /* Évite les doubles envois. */
+  form.addEventListener("submit", () => {
+    const bouton = $("send");
+    setTimeout(() => { bouton.disabled = true; bouton.textContent = "Enregistrement en cours…"; }, 0);
+  });
 })();

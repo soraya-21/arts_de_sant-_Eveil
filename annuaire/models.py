@@ -1,14 +1,19 @@
 from django.db import models
-from django.utils import timezone
 
 from .texte import sans_accents
 
 
-class Titre(models.TextChoices):
-    DOCTEUR = "Docteur"
-    PROFESSEUR = "Professeur"
-    MADAME = "Madame"
-    MONSIEUR = "Monsieur"
+class Statut(models.TextChoices):
+    EN_ATTENTE = "en_attente", "En attente de validation"
+    VALIDE = "valide", "Validé"
+    REFUSE = "refuse", "Refusé"
+    RETIRE = "retire", "Retiré du répertoire"
+
+
+class ModeConsultation(models.TextChoices):
+    CABINET = "En cabinet"
+    DISTANCE = "À distance"
+    LES_DEUX = "En cabinet et à distance"
 
 
 class Civilite(models.TextChoices):
@@ -18,8 +23,7 @@ class Civilite(models.TextChoices):
 
 class Pays(models.Model):
     nom = models.CharField(max_length=80, unique=True)
-    groupe = models.CharField("groupe de pays", max_length=80)
-    indicatif = models.CharField("indicatif téléphonique", max_length=6)
+    groupe = models.CharField("continent", max_length=80)
     ordre = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -29,22 +33,6 @@ class Pays(models.Model):
 
     def __str__(self):
         return self.nom
-
-
-class Ville(models.Model):
-    pays = models.ForeignKey(Pays, on_delete=models.CASCADE, related_name="villes")
-    nom = models.CharField(max_length=80)
-
-    class Meta:
-        ordering = ["pays", "nom"]
-        verbose_name = "ville ou commune"
-        verbose_name_plural = "villes ou communes"
-        constraints = [
-            models.UniqueConstraint(fields=["pays", "nom"], name="ville_unique_par_pays")
-        ]
-
-    def __str__(self):
-        return f"{self.nom} ({self.pays})"
 
 
 class CentreInteret(models.Model):
@@ -62,27 +50,39 @@ class CentreInteret(models.Model):
 
 class PraticienQuerySet(models.QuerySet):
     def publies(self):
-        return self.filter(publie=True)
+        return self.filter(statut=Statut.VALIDE)
 
 
 class Praticien(models.Model):
-    titre = models.CharField(max_length=12, choices=Titre.choices)
-    nom = models.CharField(max_length=80)
-    prenom = models.CharField("prénom", max_length=80)
-    specialite = models.CharField("spécialité", max_length=120)
-    telephone = models.CharField("contact téléphonique", max_length=30)
-    pays = models.ForeignKey(Pays, on_delete=models.PROTECT, related_name="praticiens")
-    # Texte libre : une ville de la liste ou une « autre ville » saisie à la main.
-    commune = models.CharField("ville ou commune", max_length=80)
+    specialite = models.CharField("catégorie", max_length=160,
+                                  help_text="Profession, technique ou méthode.")
+    titre = models.CharField(max_length=60)
+    nom = models.CharField(max_length=100)
+    prenom = models.CharField("prénom", max_length=100)
+    telephone = models.CharField("contact téléphonique", max_length=40)
+    telephone_public = models.BooleanField("téléphone publié", default=False)
+    pays = models.ForeignKey(Pays, on_delete=models.PROTECT, related_name="praticiens",
+                             verbose_name="pays d'exercice")
+    commune = models.CharField("ville", max_length=120)
+    photo = models.ImageField("photo de profil", upload_to="portraits/", blank=True)
+    presentation = models.TextField("présentation", max_length=300, blank=True)
+    mode_consultation = models.CharField("mode de consultation", max_length=30, blank=True,
+                                         choices=ModeConsultation.choices)
+    langues = models.CharField("langues de consultation", max_length=160, blank=True)
+    # Sert aussi à prévenir le praticien de la décision, publié ou non.
+    email = models.EmailField("adresse e-mail", blank=True)
+    email_public = models.BooleanField("e-mail publié", default=False)
 
-    publie = models.BooleanField(
-        "publié", default=False,
-        help_text="Visible dans le répertoire une fois validé par la coadministration.",
+    statut = models.CharField(
+        max_length=12, choices=Statut.choices, default=Statut.EN_ATTENTE,
+        help_text="Seuls les praticiens validés apparaissent dans le répertoire.",
     )
-    publie_le = models.DateTimeField("publié le", null=True, blank=True)
+    decide_le = models.DateTimeField("décision le", null=True, blank=True)
+    motif_refus = models.TextField("motif du refus", blank=True)
     cree_le = models.DateTimeField("inscrit le", auto_now_add=True)
-    # Nom, spécialité, lieu… sans accents ni majuscules, pour la recherche.
-    recherche = models.TextField(editable=False, default="")
+    # Versions sans accents ni majuscules, pour la recherche.
+    specialite_norm = models.CharField(max_length=160, editable=False, default="")
+    commune_norm = models.CharField(max_length=120, editable=False, default="")
 
     objects = PraticienQuerySet.as_manager()
 
@@ -92,24 +92,27 @@ class Praticien(models.Model):
         verbose_name_plural = "praticiens"
 
     def __str__(self):
-        return f"{self.titre} {self.nom.upper()} {self.prenom}"
+        return self.nom_complet
+
+    @property
+    def nom_complet(self):
+        """« Docteure Awa KONÉ », comme sur la fiche."""
+        return " ".join(x for x in [self.titre, self.prenom, self.nom.upper()] if x)
 
     @property
     def telephone_lien(self):
         return "".join(c for c in self.telephone if c.isdigit() or c == "+")
 
     def save(self, *args, **kwargs):
-        if self.publie and not self.publie_le:
-            self.publie_le = timezone.now()
-        elif not self.publie:
-            self.publie_le = None
-        self.recherche = sans_accents(" ".join([
-            self.titre, self.nom, self.prenom, self.specialite, self.commune, self.pays.nom,
-        ]))
+        self.specialite_norm = sans_accents(self.specialite)
+        self.commune_norm = sans_accents(self.commune)
+        if not self.email:
+            self.email_public = False
         super().save(*args, **kwargs)
 
 
 class Utilisateur(models.Model):
+    """Inscriptions de l'ancienne page « Inscription utilisateurs » (conservées dans l'admin)."""
     civilite = models.CharField("civilité", max_length=10, choices=Civilite.choices)
     nom = models.CharField(max_length=80)
     prenom = models.CharField("prénom", max_length=80)

@@ -1,10 +1,15 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
 urlpatterns = [
     path("", views.accueil, name="accueil"),
-    path("praticiens/", views.praticiens, name="praticiens"),
-    path("inscription-praticiens/", views.inscription_praticien, name="inscription_praticien"),
-    path("inscription-utilisateurs/", views.inscription_utilisateur, name="inscription_utilisateur"),
+    path("repertoire/", views.repertoire, name="repertoire"),
+    path("inscription/", views.inscription, name="inscription"),
+    path("validation/<str:jeton>/", views.moderation, name="moderation"),
+    # Anciennes adresses
+    path("praticiens/", RedirectView.as_view(pattern_name="repertoire", query_string=True, permanent=True)),
+    path("inscription-praticiens/", RedirectView.as_view(pattern_name="inscription", permanent=True)),
+    path("inscription-utilisateurs/", RedirectView.as_view(pattern_name="accueil", permanent=True)),
 ]

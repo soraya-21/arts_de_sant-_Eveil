@@ -1,0 +1,19 @@
+<article class="profile-card">
+  <header class="profile-header">
+    {% if p.photo %}<img class="profile-portrait" src="{{ p.photo.url }}" alt="Portrait de {{ p.prenom }} {{ p.nom|upper }}" width="112" height="112" loading="lazy">{% else %}<div class="profile-portrait profile-portrait-placeholder" aria-hidden="true"></div>{% endif %}
+    <div class="profile-identity">
+      <h2 class="profile-name">{{ p.nom_complet }}</h2>
+      {% if p.specialite %}<p class="profile-specialty">{{ p.specialite }}</p>{% endif %}
+      <p class="profile-location">{{ p.commune }}, {{ p.pays.nom }}</p>
+    </div>
+  </header>
+  {% if p.presentation %}
+  <div class="profile-description"><h3>Description</h3><p>{{ p.presentation }}</p></div>
+  {% endif %}
+  <dl class="profile-info">
+    {% if p.mode_consultation %}<div class="profile-info-item"><dt>Consultation</dt><dd>{{ p.mode_consultation }}</dd></div>{% endif %}
+    {% if p.langues %}<div class="profile-info-item"><dt>Langues</dt><dd>{{ p.langues }}</dd></div>{% endif %}
+    <div class="profile-info-item"><dt>Téléphone</dt>{% if p.telephone_public %}<dd><a href="tel:{{ p.telephone_lien }}">{{ p.telephone }}</a></dd>{% else %}<dd class="profile-unlisted">Non renseigné</dd>{% endif %}</div>
+    {% if p.email_public and p.email %}<div class="profile-info-item"><dt>E-mail</dt><dd><a href="mailto:{{ p.email }}">{{ p.email }}</a></dd></div>{% endif %}
+  </dl>
+</article>

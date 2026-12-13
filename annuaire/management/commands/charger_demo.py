@@ -1,21 +1,35 @@
-"""Ajoute des praticiens fictifs (déjà publiés) pour la démonstration."""
+"""Ajoute des praticiens fictifs (déjà publiés) pour la démonstration en local."""
 from django.core.management.base import BaseCommand
 
-from annuaire.models import Pays, Praticien
+from annuaire.models import ModeConsultation as M
+from annuaire.models import Pays, Praticien, Statut
 
+# titre, prénom, nom, catégorie, téléphone, publié ?, ville, pays, mode, langues, présentation
 DEMO = [
-    ("Docteur", "Adjovi", "Mireille", "Médecine générale", "+229 01 00 00 00 11", "Cotonou", "Bénin"),
-    ("Monsieur", "Houngbo", "Firmin", "Kinésithérapie", "+229 01 00 00 00 12", "Abomey-Calavi", "Bénin"),
-    ("Madame", "Agbéko", "Clarisse", "Psychologie", "+228 90 00 00 13", "Lomé", "Togo"),
-    ("Professeur", "Koné", "Raoul", "Cardiologie", "+225 07 00 00 00 14", "Abidjan", "Côte d'Ivoire"),
-    ("Madame", "Diop", "Estelle", "Nutrition", "+221 77 000 00 15", "Dakar", "Sénégal"),
-    ("Monsieur", "Ouédraogo", "Gérard", "Médecine traditionnelle", "+226 70 00 00 16", "Ouagadougou", "Burkina Faso"),
-    ("Docteur", "Traoré", "Sylvie", "Pédiatrie", "+223 70 00 00 17", "Bamako", "Mali"),
-    ("Madame", "Issoufou", "Bernadette", "Sage-femme", "+227 90 00 00 18", "Niamey", "Niger"),
-    ("Monsieur", "Tchibozo", "Wilfried", "Ostéopathie", "+33 6 00 00 00 19", "Montpellier", "France"),
-    ("Docteur", "Gbaguidi", "Patrice", "Acupuncture", "+1 514 000 0020", "Montréal", "Canada"),
-    ("Madame", "Mendes", "Aïssatou", "Soins infirmiers", "+245 95 000 0021", "Bissau", "Guinée-Bissau"),
-    ("Docteur", "Mensah", "Nadège", "Psychiatrie", "+1 202 000 0022", "Washington", "États-Unis"),
+    ("Docteure", "Mireille", "Adjovi", "Médecine générale", "+229 01 00 00 00 11", True, "Cotonou", "Bénin",
+     M.CABINET, "Français, fon", "Médecine de famille et prévention, avec une attention particulière à l’hygiène de vie."),
+    ("Monsieur", "Firmin", "Houngbo", "Kinésithérapie", "+229 01 00 00 00 12", True, "Abomey-Calavi", "Bénin",
+     M.CABINET, "Français", ""),
+    ("Madame", "Clarisse", "Agbéko", "Psychologie", "+228 90 00 00 13", False, "Lomé", "Togo",
+     M.LES_DEUX, "Français, éwé", "Accompagnement des adultes et des adolescents : anxiété, deuil, confiance en soi."),
+    ("Professeur", "Raoul", "Koné", "Cardiologie", "+225 07 00 00 00 14", True, "Abidjan", "Côte d’Ivoire",
+     M.CABINET, "Français, dioula", ""),
+    ("Madame", "Estelle", "Diop", "Naturopathie", "+221 77 000 00 15", True, "Dakar", "Sénégal",
+     M.DISTANCE, "Français, wolof", "Conseils en alimentation, plantes et rythmes de vie pour retrouver de l’énergie."),
+    ("Monsieur", "Gérard", "Ouédraogo", "Médecine traditionnelle", "+226 70 00 00 16", True, "Ouagadougou", "Burkina Faso",
+     M.CABINET, "Français, mooré", ""),
+    ("Docteure", "Sylvie", "Traoré", "Pédiatrie", "+223 70 00 00 17", True, "Bamako", "Mali",
+     M.CABINET, "Français, bambara", ""),
+    ("Madame", "Bernadette", "Issoufou", "Sage-femme", "+227 90 00 00 18", False, "Niamey", "Niger",
+     M.LES_DEUX, "Français, haoussa", "Suivi de grossesse, préparation à la naissance et accompagnement post-natal."),
+    ("Monsieur", "Wilfried", "Tchibozo", "Ostéopathie", "+33 6 00 00 00 19", True, "Montpellier", "France",
+     M.CABINET, "Français, anglais", ""),
+    ("Docteur", "Patrice", "Gbaguidi", "Acupuncture", "+1 514 000 0020", True, "Montréal", "Canada",
+     M.LES_DEUX, "Français, anglais", "Médecine traditionnelle chinoise : acupuncture, gestion du stress et du sommeil."),
+    ("Madame", "Aïssatou", "Mendes", "Soins infirmiers", "+245 95 000 0021", True, "Bissau", "Guinée-Bissau",
+     M.CABINET, "Portugais, français", ""),
+    ("Docteure", "Nadège", "Mensah", "Psychiatrie", "+1 202 000 0022", True, "Washington", "États-Unis",
+     M.DISTANCE, "Anglais, français", ""),
 ]
 
 
@@ -24,11 +38,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         crees = 0
-        for titre, nom, prenom, spec, tel, commune, pays in DEMO:
+        for titre, prenom, nom, spec, tel, tel_pub, ville, pays, mode, langues, pres in DEMO:
             _, cree = Praticien.objects.get_or_create(
                 nom=nom, prenom=prenom, pays=Pays.objects.get(nom=pays),
                 defaults={"titre": titre, "specialite": spec, "telephone": tel,
-                          "commune": commune, "publie": True},
+                          "telephone_public": tel_pub, "commune": ville, "mode_consultation": mode,
+                          "langues": langues, "presentation": pres, "statut": Statut.VALIDE},
             )
             crees += cree
         if options["verbosity"]:
