@@ -48,6 +48,11 @@ class PagesTests(TestCase):
         self.assertContains(r, "Découvrir l’annuaire")
         self.assertContains(r, 'id="support-dialog"')
 
+    def test_icone_d_onglet(self):
+        self.assertContains(self.client.get(reverse("accueil")), 'rel="icon" href="/static/annuaire/favicon.ico"')
+        self.assertRedirects(self.client.get("/favicon.ico"), "/static/annuaire/favicon.ico",
+                             status_code=301, fetch_redirect_response=False)
+
     def test_anciennes_adresses_redirigees(self):
         self.assertRedirects(self.client.get("/praticiens/?pays=3"), "/repertoire/?pays=3",
                              status_code=301, fetch_redirect_response=False)
